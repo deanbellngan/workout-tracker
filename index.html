@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f0f0f">
+<title>Workout Tracker</title>
+<style>
+:root {
+  --bg: #0f0f0f;
+  --surface: #1a1a1a;
+  --surface2: #242424;
+  --surface3: #2e2e2e;
+  --text: #e8e8e8;
+  --text-dim: #888;
+  --text-muted: #555;
+  --accent: #4ade80;
+  --accent-dim: #22663a;
+  --danger: #f87171;
+  --warning: #fbbf24;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+}
+
+input, select {
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--surface2);
+  border: 1px solid var(--surface3);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  outline: none;
+}
+
+input:focus, select:focus {
+  border-color: var(--accent);
+}
+
+/* ── Auth Screen ── */
+.auth-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 24px;
+  text-align: center;
+  gap: 24px;
+}
+
+.auth-screen h1 {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.auth-screen p {
+  color: var(--text-dim);
+  max-width: 300px;
+  line-height: 1.5;
+}
+
+.btn-google {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--surface3);
+  border-radius: var(--radius);
+  padding: 14px 28px;
+  font-size: 16px;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.btn-google:hover { background: var(--surface3); }
+
+.btn-google svg { width: 20px; height: 20px; }
+
+/* ── Loading ── */
+.loading-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--surface3);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── App Shell ── */
+.app { display: flex; flex-direction: column; min-height: 100dvh; }
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--surface2);
+}
+
+.app-header h1 { font-size: 18px; font-weight: 700; }
+
+.header-actions { display: flex; gap: 8px; align-items: center; }
+
+.btn-icon {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: background 0.2s;
+}
+
+.btn-icon:hover { background: var(--surface2); }
+
+.app-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px 100px;
+}
+
+/* ── Tab Bar ── */
+.tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: var(--surface);
+  border-top: 1px solid var(--surface2);
+  padding: 8px 0;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 100;
+}
+
+.tab-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  transition: color 0.2s;
+}
+
+.tab-btn.active { color: var(--accent); }
+.tab-btn svg { width: 22px; height: 22px; }
+
+/* ── Stats Bar ── */
+.stats-bar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  flex: 1;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.stat-label {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* ── Week Progress ── */
+.week-progress {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.week-progress h3 {
+  font-size: 14px;
+  color: var(--text-dim);
+  margin-bottom: 12px;
+}
+
+.week-dots {
+  display: flex;
+  gap: 8px;
+}
+
+.week-dot {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface3);
+}
+
+.week-dot.active { background: var(--accent); }
+.week-dot.current { background: var(--accent-dim); }
+
+/* ── Workout Card ── */
+.workout-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.workout-title { font-size: 20px; font-weight: 700; }
+
+.workout-subtitle {
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+.workout-meta {
+  font-size: 12px;
+  color: var(--text-dim);
+  background: var(--surface);
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+
+/* ── Exercise Card ── */
+.exercise-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.exercise-header {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  gap: 14px;
+  cursor: pointer;
+}
+
+.exercise-number {
+  width: 28px;
+  height: 28px;
+  background: var(--surface3);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.exercise-info { flex: 1; }
+
+.exercise-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.exercise-target {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+.exercise-toggle {
+  width: 24px;
+  height: 24px;
+  color: var(--text-muted);
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+
+.exercise-toggle.open { transform: rotate(180deg); }
+
+.exercise-detail {
+  display: none;
+  padding: 0 16px 16px;
+}
+
+.exercise-detail.open { display: block; }
+
+/* ── Exercise Illustration ── */
+.exercise-illustration {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+}
+
+.exercise-illustration svg {
+  width: 80px;
+  height: 100px;
+}
+
+.illustration-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 4px;
+}
+
+/* ── Form Cues ── */
+.form-cues {
+  margin-bottom: 12px;
+}
+
+.form-cues-toggle {
+  font-size: 12px;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.form-cues ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-cues li {
+  font-size: 13px;
+  color: var(--text-dim);
+  padding-left: 16px;
+  position: relative;
+  line-height: 1.4;
+}
+
+.form-cues li::before {
+  content: '•';
+  position: absolute;
+  left: 4px;
+  color: var(--accent);
+}
+
+.safety-note {
+  font-size: 12px;
+  color: var(--warning);
+  background: rgba(251, 191, 36, 0.08);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+/* ── Set Logging ── */
+.set-rows { display: flex; flex-direction: column; gap: 8px; }
+
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.set-label {
+  font-size: 13px;
+  color: var(--text-dim);
+  width: 36px;
+  flex-shrink: 0;
+}
+
+.set-row input {
+  width: 70px;
+  text-align: center;
+  padding: 8px 6px;
+}
+
+.set-row input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+.set-row input::-webkit-outer-spin-button,
+.set-row input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+
+.set-unit {
+  font-size: 12px;
+  color: var(--text-muted);
+  width: 28px;
+}
+
+.btn-check {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--surface3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.btn-check.done {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.btn-check.done svg { color: var(--bg); }
+
+.add-set-btn {
+  font-size: 13px;
+  color: var(--accent);
+  padding: 8px 0;
+  margin-top: 4px;
+}
+
+/* ── Primary Button ── */
+.btn-primary {
+  width: 100%;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 16px;
+  padding: 16px;
+  border-radius: var(--radius);
+  margin-top: 20px;
+  transition: opacity 0.2s;
+}
+
+.btn-primary:hover { opacity: 0.9; }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ── History ── */
+.history-list { display: flex; flex-direction: column; gap: 12px; }
+
+.history-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.history-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.history-date { font-weight: 600; }
+
+.history-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.history-exercises {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.history-exercise {
+  font-size: 13px;
+  color: var(--text-dim);
+  display: flex;
+  justify-content: space-between;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-dim);
+}
+
+.empty-state svg {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 16px;
+  color: var(--text-muted);
+}
+
+.empty-state p { margin-top: 8px; font-size: 14px; }
+
+/* ── Progress ── */
+.progress-selector {
+  margin-bottom: 20px;
+}
+
+.progress-selector select {
+  width: 100%;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+.progress-chart {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.progress-chart h3 {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.progress-chart canvas {
+  width: 100%;
+  height: 200px;
+}
+
+.pr-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.pr-card h3 {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.pr-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--surface2);
+  font-size: 14px;
+}
+
+.pr-row:last-child { border: none; }
+.pr-value { color: var(--accent); font-weight: 600; }
+
+/* ── Superset Label ── */
+.superset-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin: 16px 0 8px;
+}
+
+.superset-label:first-child { margin-top: 0; }
+
+/* ── Modal ── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal {
+  background: var(--surface);
+  border-radius: var(--radius) var(--radius) 0 0;
+  padding: 24px 20px;
+  width: 100%;
+  max-width: 500px;
+  max-height: 80dvh;
+  overflow-y: auto;
+  transform: translateY(100%);
+  transition: transform 0.3s ease-out;
+}
+
+.modal-overlay.open .modal {
+  transform: translateY(0);
+}
+
+.modal h2 { font-size: 18px; margin-bottom: 16px; }
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.modal-actions button {
+  flex: 1;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.btn-cancel { background: var(--surface2); }
+.btn-confirm { background: var(--accent); color: var(--bg); }
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loading-screen" class="loading-screen">
+  <div class="spinner"></div>
+</div>
+
+<!-- Auth Screen -->
+<div id="auth-screen" class="auth-screen hidden">
+  <div>
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+      <path d="M6.5 6.5h11v11h-11z"/><path d="M6.5 1v5.5M17.5 1v5.5M1 6.5h5.5M17.5 6.5H23M6.5 17.5v5.5M17.5 17.5v5.5M1 17.5h5.5M17.5 17.5H23"/>
+    </svg>
+  </div>
+  <h1>Workout Tracker</h1>
+  <p>3x/week strength programme with progress tracking. Sign in to sync across devices.</p>
+  <button class="btn-google" id="btn-signin">
+    <svg viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+    Sign in with Google
+  </button>
+</div>
+
+<!-- Main App -->
+<div id="app" class="app hidden">
+  <header class="app-header">
+    <div>
+      <h1>Workout Tracker</h1>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" id="btn-signout" title="Sign out">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-content">
+    <!-- Workout Tab -->
+    <div id="tab-workout" class="tab-content">
+      <div class="stats-bar">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-label">Workouts</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-streak">0</div>
+          <div class="stat-label">Week Streak</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-week">1</div>
+          <div class="stat-label">Week</div>
+        </div>
+      </div>
+
+      <div class="week-progress" id="week-progress">
+        <h3>This Week</h3>
+        <div class="week-dots" id="week-dots"></div>
+      </div>
+
+      <div id="workout-content"></div>
+    </div>
+
+    <!-- History Tab -->
+    <div id="tab-history" class="tab-content hidden">
+      <h2 style="margin-bottom:16px">History</h2>
+      <div id="history-list" class="history-list"></div>
+    </div>
+
+    <!-- Progress Tab -->
+    <div id="tab-progress" class="tab-content hidden">
+      <h2 style="margin-bottom:16px">Progress</h2>
+      <div class="progress-selector">
+        <select id="exercise-select"></select>
+      </div>
+      <div class="progress-chart">
+        <h3>Reps Over Time</h3>
+        <canvas id="chart-reps"></canvas>
+      </div>
+      <div class="progress-chart">
+        <h3>Weight Over Time</h3>
+        <canvas id="chart-weight"></canvas>
+      </div>
+      <div class="pr-card">
+        <h3>Personal Records</h3>
+        <div id="pr-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-tab="workout">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11v11h-11z"/><path d="M6.5 1v5.5M17.5 1v5.5"/></svg>
+      Workout
+    </button>
+    <button class="tab-btn" data-tab="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      History
+    </button>
+    <button class="tab-btn" data-tab="progress">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Progress
+    </button>
+  </nav>
+</div>
+
+<!-- Finish Modal -->
+<div class="modal-overlay" id="finish-modal">
+  <div class="modal">
+    <h2>Finish Workout?</h2>
+    <p style="color:var(--text-dim);font-size:14px" id="finish-summary"></p>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm" onclick="confirmFinish()">Save Workout</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.3.0/firebase-app.js';
+import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.3.0/firebase-auth.js';
+import { getFirestore, collection, doc, setDoc, getDocs, query, orderBy, limit, deleteDoc, getDoc } from 'https://www.gstatic.com/firebasejs/11.3.0/firebase-firestore.js';
+
+// ═══════════════════════════════════════════
+// FIREBASE CONFIG -- Replace with your values
+// ═══════════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyBGZxbGoYwTKu-9gByHzjHj5XHrc7Vgtdk",
+  authDomain: "home-workout-tracker-98249.firebaseapp.com",
+  projectId: "home-workout-tracker-98249",
+  storageBucket: "home-workout-tracker-98249.firebasestorage.app",
+  messagingSenderId: "30490457059",
+  appId: "1:30490457059:web:133bcfb67a58da15e1a6d6"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const db = getFirestore(fbApp);
+
+// ═══════════════════════════
+// PROGRAMME DATA
+// ═══════════════════════════
+const PROGRAMME = {
+  A: {
+    name: 'Workout A',
+    subtitle: 'Push Focus + Lower Body',
+    supersets: [
+      { label: 'Superset 1', exercises: [
+        { id: 'goblet-squat', name: 'Goblet Squat', equipment: '10kg KB',
+          defaultWeight: 10, illustration: 'gobletSquat',
+          cues: ['Hold kettlebell at chest by the horns', 'Feet shoulder-width, toes slightly out', 'Squat deep, chest tall, weight in heels', 'Drive through heels to stand'],
+          safety: 'Anterior load keeps torso upright, reducing spinal compression' },
+        { id: 'pushup', name: 'Push-up', equipment: 'Bodyweight',
+          defaultWeight: 0, illustration: 'pushup',
+          cues: ['Wk 1-2: Knee or incline push-ups', 'Wk 3-4: Standard push-ups', 'Core tight, body in straight line', 'Lower chest to floor, press back up'],
+          safety: null },
+      ]},
+      { label: 'Superset 2', exercises: [
+        { id: 'oh-press', name: 'DB Overhead Press', equipment: '5-7.5kg DBs',
+          defaultWeight: 5, illustration: 'ohPress',
+          cues: ['Stand hip-width, core braced', 'Press from shoulders to overhead', 'Lower with control back to shoulders', 'Don\'t arch your lower back'],
+          safety: 'Brace core throughout to prevent arching' },
+        { id: 'rdl', name: 'DB Romanian Deadlift', equipment: '5-7.5kg DBs',
+          defaultWeight: 5, illustration: 'rdl',
+          cues: ['Stand with soft knees, DBs in front of thighs', 'Hinge at hips, push them back', 'Lower to mid-shin, back stays neutral', 'Squeeze glutes to return'],
+          safety: 'Keep weight light. Stop before lower back rounds.' },
+      ]},
+      { label: 'Superset 3', exercises: [
+        { id: 'kb-swing', name: 'Kettlebell Swing', equipment: '10kg KB',
+          defaultWeight: 10, illustration: 'kbSwing',
+          cues: ['Feet wider than shoulder-width', 'Hinge hips, swing bell between legs', 'Drive hips forward explosively', 'Arms guide, power comes from hips'],
+          safety: 'Hip-dominant. Substitute glute bridges if any back discomfort.' },
+        { id: 'dead-bug', name: 'Dead Bug', equipment: 'Bodyweight',
+          defaultWeight: 0, illustration: 'deadBug',
+          cues: ['Lie on back, arms up, knees at 90°', 'Lower opposite arm and leg toward floor', 'Keep lower back pressed into floor', 'Return and switch sides'],
+          safety: 'Anti-extension core exercise. Complements Pilates.' },
+      ]},
+    ]
+  },
+  B: {
+    name: 'Workout B',
+    subtitle: 'Pull Focus + Lower Body',
+    supersets: [
+      { label: 'Superset 1', exercises: [
+        { id: 'rev-lunge', name: 'Reverse Lunge', equipment: '5-7.5kg DBs',
+          defaultWeight: 5, illustration: 'revLunge',
+          cues: ['Stand tall, step one foot back', 'Lower until both knees at ~90°', 'Drive through front heel to stand', 'Alternate legs each rep'],
+          safety: 'Natural upright torso, very back-friendly' },
+        { id: 'bent-row', name: 'DB Bent-Over Row', equipment: '5-7.5kg DBs',
+          defaultWeight: 5, illustration: 'bentRow',
+          cues: ['Hinge forward ~45°, knees slightly bent', 'Row DBs to ribcage, squeeze shoulder blades', 'Lower with control', 'Support on chair if needed'],
+          safety: 'Use one hand on a chair to reduce lower back load.' },
+      ]},
+      { label: 'Superset 2', exercises: [
+        { id: 'kb-row', name: 'Single-Arm KB Row', equipment: '10kg KB',
+          defaultWeight: 10, illustration: 'kbRow',
+          cues: ['One hand and knee on chair for support', 'Row KB from floor to ribcage', 'Keep hips square, don\'t rotate', 'Complete all reps one side, then switch'],
+          safety: null },
+        { id: 'lat-lunge', name: 'Lateral Lunge', equipment: 'Bodyweight / 3kg DB',
+          defaultWeight: 0, illustration: 'latLunge',
+          cues: ['Stand feet together', 'Step wide to one side, bend that knee', 'Push hips back, opposite leg stays straight', 'Push off to return, alternate sides'],
+          safety: null },
+      ]},
+      { label: 'Superset 3', exercises: [
+        { id: 'floor-press', name: 'DB Floor Press', equipment: '7.5kg DBs',
+          defaultWeight: 7.5, illustration: 'floorPress',
+          cues: ['Lie on floor, knees bent, feet flat', 'Press DBs from chest to full extension', 'Lower until upper arms touch floor', 'Floor limits ROM, protecting shoulders'],
+          safety: 'Floor keeps back flat and limits range of motion.' },
+        { id: 'bird-dog', name: 'Bird Dog', equipment: 'Bodyweight',
+          defaultWeight: 0, illustration: 'birdDog',
+          cues: ['All fours, wrists under shoulders', 'Extend opposite arm and leg', 'Hold 2 seconds at full extension', 'Keep hips level throughout'],
+          safety: 'Anti-rotation core exercise, builds spinal stability.' },
+      ]},
+    ]
+  }
+};
+
+const WEEK_TARGETS = {
+  1: { sets: 2, repsMin: 8, repsMax: 10, note: 'Focus on form' },
+  2: { sets: 2, repsMin: 10, repsMax: 10, note: 'Solidify form' },
+  3: { sets: 3, repsMin: 10, repsMax: 12, note: 'Added volume' },
+  4: { sets: 3, repsMin: 10, repsMax: 12, note: 'Slow tempo (3s down)' },
+};
+
+// ═══════════════════════════
+// SVG ILLUSTRATIONS
+// ═══════════════════════════
+const ILLUSTRATIONS = {
+  gobletSquat: [
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="40" cy="14" r="8"/>
+      <line x1="40" y1="22" x2="40" y2="52"/>
+      <line x1="40" y1="52" x2="28" y2="82"/>
+      <line x1="40" y1="52" x2="52" y2="82"/>
+      <line x1="40" y1="32" x2="28" y2="40"/>
+      <line x1="40" y1="32" x2="52" y2="40"/>
+      <rect x="32" y="36" width="16" height="8" rx="2" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Start</text>
+    </svg>`,
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="40" cy="22" r="8"/>
+      <line x1="40" y1="30" x2="40" y2="52"/>
+      <line x1="40" y1="52" x2="22" y2="62"/>
+      <line x1="22" y1="62" x2="22" y2="82"/>
+      <line x1="40" y1="52" x2="58" y2="62"/>
+      <line x1="58" y1="62" x2="58" y2="82"/>
+      <line x1="40" y1="38" x2="32" y2="44"/>
+      <line x1="40" y1="38" x2="48" y2="44"/>
+      <rect x="32" y="40" width="16" height="8" rx="2" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Bottom</text>
+    </svg>`
+  ],
+  pushup: [
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="18" cy="34" r="6"/>
+      <line x1="24" y1="36" x2="58" y2="36"/>
+      <line x1="58" y1="36" x2="68" y2="76"/>
+      <line x1="18" y1="36" x2="18" y2="56"/>
+      <line x1="18" y1="56" x2="18" y2="76"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Up</text>
+    </svg>`,
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="18" cy="48" r="6"/>
+      <line x1="24" y1="52" x2="58" y2="46"/>
+      <line x1="58" y1="46" x2="68" y2="76"/>
+      <line x1="18" y1="52" x2="14" y2="64"/>
+      <line x1="14" y1="64" x2="18" y2="76"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Down</text>
+    </svg>`
+  ],
+  ohPress: [
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="40" cy="14" r="8"/>
+      <line x1="40" y1="22" x2="40" y2="55"/>
+      <line x1="40" y1="55" x2="30" y2="82"/>
+      <line x1="40" y1="55" x2="50" y2="82"/>
+      <line x1="40" y1="32" x2="28" y2="38"/>
+      <line x1="28" y1="38" x2="26" y2="28"/>
+      <line x1="40" y1="32" x2="52" y2="38"/>
+      <line x1="52" y1="38" x2="54" y2="28"/>
+      <rect x="22" y="24" width="8" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <rect x="50" y="24" width="8" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Shoulders</text>
+    </svg>`,
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="40" cy="18" r="8"/>
+      <line x1="40" y1="26" x2="40" y2="55"/>
+      <line x1="40" y1="55" x2="30" y2="82"/>
+      <line x1="40" y1="55" x2="50" y2="82"/>
+      <line x1="40" y1="32" x2="26" y2="26"/>
+      <line x1="26" y1="26" x2="26" y2="10"/>
+      <line x1="40" y1="32" x2="54" y2="26"/>
+      <line x1="54" y1="26" x2="54" y2="10"/>
+      <rect x="22" y="6" width="8" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <rect x="50" y="6" width="8" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Overhead</text>
+    </svg>`
+  ],
+  rdl: [
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="40" cy="14" r="8"/>
+      <line x1="40" y1="22" x2="40" y2="55"/>
+      <line x1="40" y1="55" x2="34" y2="82"/>
+      <line x1="40" y1="55" x2="46" y2="82"/>
+      <line x1="40" y1="36" x2="30" y2="50"/>
+      <line x1="40" y1="36" x2="50" y2="50"/>
+      <rect x="27" y="48" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <rect x="47" y="48" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Start</text>
+    </svg>`,
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="22" cy="28" r="8"/>
+      <line x1="28" y1="32" x2="56" y2="38"/>
+      <line x1="56" y1="38" x2="50" y2="76"/>
+      <line x1="56" y1="38" x2="62" y2="76"/>
+      <line x1="36" y1="34" x2="30" y2="52"/>
+      <line x1="36" y1="34" x2="42" y2="52"/>
+      <rect x="27" y="50" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <rect x="39" y="50" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Hinged</text>
+    </svg>`
+  ],
+  kbSwing: [
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="40" cy="14" r="8"/>
+      <line x1="40" y1="22" x2="40" y2="48"/>
+      <line x1="40" y1="48" x2="26" y2="76"/>
+      <line x1="40" y1="48" x2="54" y2="76"/>
+      <line x1="40" y1="34" x2="32" y2="44"/>
+      <line x1="40" y1="34" x2="48" y2="44"/>
+      <circle cx="40" cy="48" r="5" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Back swing</text>
+    </svg>`,
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="40" cy="16" r="8"/>
+      <line x1="40" y1="24" x2="40" y2="54"/>
+      <line x1="40" y1="54" x2="32" y2="82"/>
+      <line x1="40" y1="54" x2="48" y2="82"/>
+      <line x1="40" y1="32" x2="30" y2="22"/>
+      <line x1="40" y1="32" x2="50" y2="22"/>
+      <circle cx="40" cy="18" r="5" stroke="var(--accent)" fill="none" transform="translate(0,-6)"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Top</text>
+    </svg>`
+  ],
+  deadBug: [
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="16" cy="50" r="6"/>
+      <line x1="22" y1="50" x2="62" y2="50"/>
+      <line x1="30" y1="50" x2="30" y2="30"/>
+      <line x1="44" y1="50" x2="44" y2="30"/>
+      <line x1="52" y1="50" x2="52" y2="38"/>
+      <line x1="52" y1="38" x2="62" y2="38"/>
+      <line x1="58" y1="50" x2="58" y2="38"/>
+      <line x1="58" y1="38" x2="68" y2="38"/>
+      <text x="40" y="76" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Start</text>
+    </svg>`,
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="16" cy="50" r="6"/>
+      <line x1="22" y1="50" x2="62" y2="50"/>
+      <line x1="30" y1="50" x2="18" y2="30"/>
+      <line x1="44" y1="50" x2="44" y2="30"/>
+      <line x1="52" y1="50" x2="52" y2="38"/>
+      <line x1="52" y1="38" x2="62" y2="38"/>
+      <line x1="58" y1="50" x2="68" y2="62"/>
+      <text x="40" y="76" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Extended</text>
+    </svg>`
+  ],
+  revLunge: [
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="40" cy="14" r="8"/>
+      <line x1="40" y1="22" x2="40" y2="55"/>
+      <line x1="40" y1="55" x2="34" y2="82"/>
+      <line x1="40" y1="55" x2="46" y2="82"/>
+      <line x1="40" y1="36" x2="32" y2="50"/>
+      <line x1="40" y1="36" x2="48" y2="50"/>
+      <rect x="29" y="48" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <rect x="45" y="48" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Start</text>
+    </svg>`,
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="36" cy="18" r="8"/>
+      <line x1="36" y1="26" x2="38" y2="50"/>
+      <line x1="38" y1="50" x2="30" y2="58"/>
+      <line x1="30" y1="58" x2="30" y2="82"/>
+      <line x1="38" y1="50" x2="54" y2="64"/>
+      <line x1="54" y1="64" x2="58" y2="82"/>
+      <line x1="36" y1="36" x2="28" y2="48"/>
+      <line x1="36" y1="36" x2="44" y2="48"/>
+      <rect x="25" y="46" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <rect x="41" y="46" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Lunge</text>
+    </svg>`
+  ],
+  bentRow: [
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="22" cy="24" r="8"/>
+      <line x1="28" y1="28" x2="52" y2="38"/>
+      <line x1="52" y1="38" x2="48" y2="76"/>
+      <line x1="52" y1="38" x2="58" y2="76"/>
+      <line x1="34" y1="32" x2="28" y2="56"/>
+      <line x1="34" y1="32" x2="42" y2="56"/>
+      <rect x="25" y="54" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <rect x="39" y="54" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Start</text>
+    </svg>`,
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="22" cy="24" r="8"/>
+      <line x1="28" y1="28" x2="52" y2="38"/>
+      <line x1="52" y1="38" x2="48" y2="76"/>
+      <line x1="52" y1="38" x2="58" y2="76"/>
+      <line x1="34" y1="32" x2="30" y2="42"/>
+      <line x1="34" y1="32" x2="44" y2="42"/>
+      <rect x="27" y="38" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <rect x="41" y="38" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Pulled</text>
+    </svg>`
+  ],
+  kbRow: [
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="24" cy="24" r="7"/>
+      <line x1="30" y1="28" x2="50" y2="38"/>
+      <line x1="50" y1="38" x2="48" y2="76"/>
+      <line x1="36" y1="32" x2="22" y2="46"/>
+      <line x1="22" y1="46" x2="22" y2="76"/>
+      <line x1="36" y1="32" x2="40" y2="56"/>
+      <circle cx="40" cy="60" r="4" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Start</text>
+    </svg>`,
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="24" cy="24" r="7"/>
+      <line x1="30" y1="28" x2="50" y2="38"/>
+      <line x1="50" y1="38" x2="48" y2="76"/>
+      <line x1="36" y1="32" x2="22" y2="46"/>
+      <line x1="22" y1="46" x2="22" y2="76"/>
+      <line x1="36" y1="32" x2="44" y2="38"/>
+      <circle cx="46" cy="38" r="4" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Pulled</text>
+    </svg>`
+  ],
+  latLunge: [
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="40" cy="14" r="8"/>
+      <line x1="40" y1="22" x2="40" y2="52"/>
+      <line x1="40" y1="52" x2="34" y2="82"/>
+      <line x1="40" y1="52" x2="46" y2="82"/>
+      <line x1="40" y1="32" x2="30" y2="42"/>
+      <line x1="40" y1="32" x2="50" y2="42"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Start</text>
+    </svg>`,
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="54" cy="22" r="8"/>
+      <line x1="54" y1="30" x2="54" y2="52"/>
+      <line x1="54" y1="52" x2="64" y2="60"/>
+      <line x1="64" y1="60" x2="64" y2="82"/>
+      <line x1="54" y1="52" x2="26" y2="52"/>
+      <line x1="26" y1="52" x2="18" y2="82"/>
+      <line x1="54" y1="38" x2="44" y2="46"/>
+      <line x1="54" y1="38" x2="64" y2="46"/>
+      <text x="40" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Lateral</text>
+    </svg>`
+  ],
+  floorPress: [
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <line x1="4" y1="60" x2="76" y2="60" stroke="var(--surface3)"/>
+      <circle cx="16" cy="52" r="6"/>
+      <line x1="22" y1="54" x2="60" y2="54"/>
+      <line x1="50" y1="54" x2="50" y2="44"/>
+      <line x1="50" y1="44" x2="56" y2="60"/>
+      <line x1="56" y1="54" x2="56" y2="44"/>
+      <line x1="56" y1="44" x2="62" y2="60"/>
+      <line x1="28" y1="54" x2="28" y2="58"/>
+      <line x1="36" y1="54" x2="36" y2="58"/>
+      <rect x="24" y="42" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <rect x="32" y="42" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="80" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Down</text>
+    </svg>`,
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <line x1="4" y1="60" x2="76" y2="60" stroke="var(--surface3)"/>
+      <circle cx="16" cy="52" r="6"/>
+      <line x1="22" y1="54" x2="60" y2="54"/>
+      <line x1="50" y1="54" x2="50" y2="44"/>
+      <line x1="50" y1="44" x2="56" y2="60"/>
+      <line x1="56" y1="54" x2="56" y2="44"/>
+      <line x1="56" y1="44" x2="62" y2="60"/>
+      <line x1="28" y1="54" x2="28" y2="30"/>
+      <line x1="36" y1="54" x2="36" y2="30"/>
+      <rect x="24" y="26" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <rect x="32" y="26" width="6" height="4" rx="1" stroke="var(--accent)" fill="none"/>
+      <text x="40" y="80" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Pressed</text>
+    </svg>`
+  ],
+  birdDog: [
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="22" cy="34" r="6"/>
+      <line x1="28" y1="36" x2="56" y2="36"/>
+      <line x1="34" y1="36" x2="34" y2="60"/>
+      <line x1="50" y1="36" x2="50" y2="60"/>
+      <text x="40" y="80" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Start</text>
+    </svg>`,
+    `<svg viewBox="0 0 80 100" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="22" cy="34" r="6"/>
+      <line x1="28" y1="36" x2="56" y2="36"/>
+      <line x1="34" y1="36" x2="14" y2="28"/>
+      <line x1="50" y1="36" x2="50" y2="60"/>
+      <line x1="42" y1="36" x2="42" y2="60"/>
+      <line x1="56" y1="36" x2="72" y2="30"/>
+      <text x="40" y="80" text-anchor="middle" fill="var(--text-muted)" font-size="8" stroke="none">Extended</text>
+    </svg>`
+  ],
+};
+
+// ═══════════════════════════
+// STATE
+// ═══════════════════════════
+let currentUser = null;
+let workoutHistory = [];
+let currentTab = 'workout';
+let activeWorkout = null; // { type, sets: { exerciseId: [{weight, reps, done}] } }
+let userSettings = { currentWeek: 1 };
+
+// ═══════════════════════════
+// AUTH
+// ═══════════════════════════
+document.getElementById('btn-signin').addEventListener('click', async () => {
+  try {
+    await signInWithPopup(auth, new GoogleAuthProvider());
+  } catch (e) {
+    if (e.code !== 'auth/popup-closed-by-user') {
+      alert('Sign-in failed: ' + e.message);
+    }
+  }
+});
+
+document.getElementById('btn-signout').addEventListener('click', async () => {
+  await signOut(auth);
+});
+
+onAuthStateChanged(auth, async (user) => {
+  document.getElementById('loading-screen').classList.add('hidden');
+  if (user) {
+    currentUser = user;
+    document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    await loadUserData();
+    renderApp();
+  } else {
+    currentUser = null;
+    document.getElementById('auth-screen').classList.remove('hidden');
+    document.getElementById('app').classList.add('hidden');
+  }
+});
+
+// ═══════════════════════════
+// FIRESTORE OPS
+// ═══════════════════════════
+async function loadUserData() {
+  const settingsRef = doc(db, 'users', currentUser.uid, 'profile', 'settings');
+  const settingsSnap = await getDoc(settingsRef);
+  if (settingsSnap.exists()) {
+    userSettings = { ...userSettings, ...settingsSnap.data() };
+  }
+
+  const workoutsRef = collection(db, 'users', currentUser.uid, 'workouts');
+  const q = query(workoutsRef, orderBy('date', 'desc'), limit(100));
+  const snap = await getDocs(q);
+  workoutHistory = [];
+  snap.forEach(d => workoutHistory.push({ id: d.id, ...d.data() }));
+}
+
+async function saveWorkout(workoutData) {
+  const id = Date.now().toString();
+  const workoutsRef = doc(db, 'users', currentUser.uid, 'workouts', id);
+  await setDoc(workoutsRef, workoutData);
+  workoutHistory.unshift({ id, ...workoutData });
+}
+
+async function saveSettings() {
+  const settingsRef = doc(db, 'users', currentUser.uid, 'profile', 'settings');
+  await setDoc(settingsRef, userSettings);
+}
+
+// ═══════════════════════════
+// RENDERING
+// ═══════════════════════════
+function renderApp() {
+  updateStats();
+  renderWeekProgress();
+  renderWorkoutTab();
+  renderHistoryTab();
+  renderProgressTab();
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent = workoutHistory.length;
+  document.getElementById('stat-week').textContent = userSettings.currentWeek;
+  document.getElementById('stat-streak').textContent = calculateStreak();
+}
+
+function calculateStreak() {
+  if (workoutHistory.length === 0) return 0;
+  let streak = 0;
+  const now = new Date();
+  const currentWeekStart = getWeekStart(now);
+
+  let weekStart = currentWeekStart;
+  for (let i = 0; i < 52; i++) {
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekEnd.getDate() + 7);
+    const workoutsThisWeek = workoutHistory.filter(w => {
+      const d = new Date(w.date);
+      return d >= weekStart && d < weekEnd;
+    });
+    if (workoutsThisWeek.length >= 3) {
+      streak++;
+    } else if (i === 0 && workoutsThisWeek.length > 0) {
+      streak++;
+    } else {
+      break;
+    }
+    weekStart = new Date(weekStart);
+    weekStart.setDate(weekStart.getDate() - 7);
+  }
+  return streak;
+}
+
+function getWeekStart(date) {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  d.setDate(diff);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function renderWeekProgress() {
+  const now = new Date();
+  const weekStart = getWeekStart(now);
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekEnd.getDate() + 7);
+
+  const thisWeekWorkouts = workoutHistory.filter(w => {
+    const d = new Date(w.date);
+    return d >= weekStart && d < weekEnd;
+  });
+
+  const dots = document.getElementById('week-dots');
+  dots.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'week-dot' + (i < thisWeekWorkouts.length ? ' active' : (i === thisWeekWorkouts.length ? ' current' : ''));
+    dots.appendChild(dot);
+  }
+}
+
+function getNextWorkoutType() {
+  if (workoutHistory.length === 0) return 'A';
+  return workoutHistory[0].type === 'A' ? 'B' : 'A';
+}
+
+function renderWorkoutTab() {
+  const container = document.getElementById('workout-content');
+  const nextType = getNextWorkoutType();
+  const workout = PROGRAMME[nextType];
+  const targets = WEEK_TARGETS[userSettings.currentWeek];
+
+  if (activeWorkout) {
+    renderActiveWorkout(container);
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="workout-header">
+      <div>
+        <div class="workout-title">${workout.name}</div>
+        <div class="workout-subtitle">${workout.subtitle}</div>
+      </div>
+      <div class="workout-meta">Wk ${userSettings.currentWeek} &bull; ${targets.sets}x${targets.repsMin}${targets.repsMin !== targets.repsMax ? '-' + targets.repsMax : ''}</div>
+    </div>
+    <div style="font-size:13px;color:var(--text-dim);margin-bottom:16px;padding:10px 14px;background:var(--surface);border-radius:var(--radius-sm)">
+      <strong style="color:var(--warning)">Warm-up:</strong> Skip rope 1-2 min, arm circles, leg swings, cat-cow, BW squats
+    </div>
+    ${workout.supersets.map(ss => `
+      <div class="superset-label">${ss.label}</div>
+      ${ss.exercises.map((ex, i) => renderExerciseCard(ex, i, targets, false)).join('')}
+    `).join('')}
+    <button class="btn-primary" onclick="startWorkout('${nextType}')">Start Workout</button>
+  `;
+}
+
+function renderExerciseCard(exercise, index, targets, isActive) {
+  const illus = ILLUSTRATIONS[exercise.illustration];
+  const globalIndex = getAllExercises(getNextWorkoutType()).indexOf(exercise) + 1;
+
+  let setsHtml = '';
+  if (isActive && activeWorkout) {
+    const sets = activeWorkout.sets[exercise.id] || [];
+    setsHtml = `
+      <div class="set-rows">
+        ${sets.map((s, si) => `
+          <div class="set-row">
+            <span class="set-label">Set ${si + 1}</span>
+            <input type="number" value="${s.weight}" min="0" step="0.5" onchange="updateSet('${exercise.id}', ${si}, 'weight', this.value)" aria-label="Weight">
+            <span class="set-unit">kg</span>
+            <input type="number" value="${s.reps}" min="0" onchange="updateSet('${exercise.id}', ${si}, 'reps', this.value)" aria-label="Reps">
+            <span class="set-unit">reps</span>
+            <button class="btn-check ${s.done ? 'done' : ''}" onclick="toggleSet('${exercise.id}', ${si})">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+          </div>
+        `).join('')}
+      </div>
+      <button class="add-set-btn" onclick="addSet('${exercise.id}', ${exercise.defaultWeight}, ${targets.repsMin})">+ Add Set</button>
+    `;
+  }
+
+  return `
+    <div class="exercise-card">
+      <div class="exercise-header" onclick="toggleExercise(this)">
+        <div class="exercise-number">${globalIndex}</div>
+        <div class="exercise-info">
+          <div class="exercise-name">${exercise.name}</div>
+          <div class="exercise-target">${exercise.equipment} &bull; ${targets.sets}x${targets.repsMin}${targets.repsMin !== targets.repsMax ? '-' + targets.repsMax : ''}</div>
+        </div>
+        <svg class="exercise-toggle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <div class="exercise-detail">
+        <div class="exercise-illustration">
+          ${illus ? illus.map(svg => `<div>${svg}</div>`).join('') : ''}
+        </div>
+        <div class="form-cues">
+          <ul>
+            ${exercise.cues.map(c => `<li>${c}</li>`).join('')}
+          </ul>
+        </div>
+        ${exercise.safety ? `<div class="safety-note">${exercise.safety}</div>` : ''}
+        ${setsHtml}
+      </div>
+    </div>
+  `;
+}
+
+function renderActiveWorkout(container) {
+  const workout = PROGRAMME[activeWorkout.type];
+  const targets = WEEK_TARGETS[userSettings.currentWeek];
+
+  container.innerHTML = `
+    <div class="workout-header">
+      <div>
+        <div class="workout-title">${workout.name}</div>
+        <div class="workout-subtitle">${workout.subtitle} &mdash; In Progress</div>
+      </div>
+      <div class="workout-meta">Wk ${userSettings.currentWeek}</div>
+    </div>
+    <div style="font-size:13px;color:var(--text-dim);margin-bottom:16px;padding:10px 14px;background:var(--surface);border-radius:var(--radius-sm)">
+      <strong style="color:var(--warning)">Warm-up:</strong> Skip rope 1-2 min, arm circles, leg swings, cat-cow, BW squats
+    </div>
+    ${workout.supersets.map(ss => `
+      <div class="superset-label">${ss.label}</div>
+      ${ss.exercises.map((ex, i) => renderExerciseCard(ex, i, targets, true)).join('')}
+    `).join('')}
+    <div style="font-size:13px;color:var(--text-dim);margin-top:16px;padding:10px 14px;background:var(--surface);border-radius:var(--radius-sm)">
+      <strong style="color:var(--accent)">Cool-down:</strong> Quad stretch, hamstring stretch, chest stretch, child's pose, spinal twist (20-30s each)
+    </div>
+    <button class="btn-primary" onclick="finishWorkout()">Finish Workout</button>
+  `;
+}
+
+function getAllExercises(type) {
+  return PROGRAMME[type].supersets.flatMap(ss => ss.exercises);
+}
+
+// ═══════════════════════════
+// WORKOUT INTERACTION
+// ═══════════════════════════
+window.toggleExercise = function(el) {
+  const detail = el.nextElementSibling;
+  const toggle = el.querySelector('.exercise-toggle');
+  detail.classList.toggle('open');
+  toggle.classList.toggle('open');
+};
+
+window.startWorkout = function(type) {
+  const targets = WEEK_TARGETS[userSettings.currentWeek];
+  const exercises = getAllExercises(type);
+  const sets = {};
+  exercises.forEach(ex => {
+    sets[ex.id] = [];
+    for (let i = 0; i < targets.sets; i++) {
+      sets[ex.id].push({ weight: ex.defaultWeight, reps: targets.repsMin, done: false });
+    }
+  });
+  activeWorkout = { type, sets, startedAt: new Date().toISOString() };
+  renderWorkoutTab();
+};
+
+window.updateSet = function(exerciseId, setIndex, field, value) {
+  if (!activeWorkout) return;
+  activeWorkout.sets[exerciseId][setIndex][field] = parseFloat(value) || 0;
+};
+
+window.toggleSet = function(exerciseId, setIndex) {
+  if (!activeWorkout) return;
+  activeWorkout.sets[exerciseId][setIndex].done = !activeWorkout.sets[exerciseId][setIndex].done;
+  renderWorkoutTab();
+};
+
+window.addSet = function(exerciseId, defaultWeight, defaultReps) {
+  if (!activeWorkout) return;
+  activeWorkout.sets[exerciseId].push({ weight: defaultWeight, reps: defaultReps, done: false });
+  renderWorkoutTab();
+};
+
+window.finishWorkout = function() {
+  const completed = Object.entries(activeWorkout.sets)
+    .filter(([, sets]) => sets.some(s => s.done))
+    .length;
+  const total = Object.keys(activeWorkout.sets).length;
+
+  document.getElementById('finish-summary').textContent =
+    `${completed} of ${total} exercises completed. Save this workout?`;
+
+  const modal = document.getElementById('finish-modal');
+  modal.classList.add('open');
+};
+
+window.closeModal = function() {
+  document.getElementById('finish-modal').classList.remove('open');
+};
+
+window.confirmFinish = async function() {
+  closeModal();
+
+  const exercises = [];
+  const allExercises = getAllExercises(activeWorkout.type);
+  for (const ex of allExercises) {
+    const sets = (activeWorkout.sets[ex.id] || []).filter(s => s.done);
+    if (sets.length > 0) {
+      exercises.push({
+        id: ex.id,
+        name: ex.name,
+        sets: sets.map(s => ({ weight: s.weight, reps: s.reps }))
+      });
+    }
+  }
+
+  const workoutData = {
+    type: activeWorkout.type,
+    week: userSettings.currentWeek,
+    date: new Date().toISOString(),
+    exercises
+  };
+
+  await saveWorkout(workoutData);
+
+  // Check if we should advance the week
+  const weekWorkouts = workoutHistory.filter(w => w.week === userSettings.currentWeek);
+  if (weekWorkouts.length >= 6 && userSettings.currentWeek < 4) {
+    userSettings.currentWeek++;
+    await saveSettings();
+  }
+
+  activeWorkout = null;
+  renderApp();
+};
+
+// ═══════════════════════════
+// HISTORY TAB
+// ═══════════════════════════
+function renderHistoryTab() {
+  const container = document.getElementById('history-list');
+
+  if (workoutHistory.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <h3>No workouts yet</h3>
+        <p>Complete your first workout and it will show up here.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = workoutHistory.map(w => {
+    const d = new Date(w.date);
+    const dateStr = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    return `
+      <div class="history-card">
+        <div class="history-card-header">
+          <span class="history-date">${dateStr}</span>
+          <span class="history-badge">Workout ${w.type} &bull; Wk ${w.week}</span>
+        </div>
+        <div class="history-exercises">
+          ${(w.exercises || []).map(ex => {
+            const bestSet = ex.sets.reduce((best, s) => s.weight > best.weight || (s.weight === best.weight && s.reps > best.reps) ? s : best, ex.sets[0]);
+            return `<div class="history-exercise"><span>${ex.name}</span><span>${ex.sets.length} sets &bull; ${bestSet.weight}kg x ${bestSet.reps}</span></div>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ═══════════════════════════
+// PROGRESS TAB
+// ═══════════════════════════
+function renderProgressTab() {
+  const select = document.getElementById('exercise-select');
+  const allExNames = new Set();
+  workoutHistory.forEach(w => (w.exercises || []).forEach(ex => allExNames.add(ex.name)));
+
+  if (allExNames.size === 0) {
+    const allExercises = [...getAllExercises('A'), ...getAllExercises('B')];
+    allExercises.forEach(ex => allExNames.add(ex.name));
+  }
+
+  select.innerHTML = [...allExNames].map(name =>
+    `<option value="${name}">${name}</option>`
+  ).join('');
+
+  select.removeEventListener('change', onExerciseSelectChange);
+  select.addEventListener('change', onExerciseSelectChange);
+
+  renderCharts(select.value);
+}
+
+function onExerciseSelectChange(e) {
+  renderCharts(e.target.value);
+}
+
+function renderCharts(exerciseName) {
+  const repsCanvas = document.getElementById('chart-reps');
+  const weightCanvas = document.getElementById('chart-weight');
+  const prList = document.getElementById('pr-list');
+
+  const data = [];
+  [...workoutHistory].reverse().forEach(w => {
+    (w.exercises || []).forEach(ex => {
+      if (ex.name === exerciseName) {
+        ex.sets.forEach(s => {
+          data.push({ date: new Date(w.date), weight: s.weight, reps: s.reps });
+        });
+      }
+    });
+  });
+
+  if (data.length === 0) {
+    drawEmptyChart(repsCanvas, 'No data yet');
+    drawEmptyChart(weightCanvas, 'No data yet');
+    prList.innerHTML = '<div style="color:var(--text-dim);font-size:14px;text-align:center;padding:16px">Complete some workouts to see records</div>';
+    return;
+  }
+
+  const sessionData = [];
+  let lastDate = null;
+  [...workoutHistory].reverse().forEach(w => {
+    (w.exercises || []).forEach(ex => {
+      if (ex.name === exerciseName) {
+        const avgReps = Math.round(ex.sets.reduce((a, s) => a + s.reps, 0) / ex.sets.length);
+        const maxWeight = Math.max(...ex.sets.map(s => s.weight));
+        const d = new Date(w.date);
+        if (!lastDate || d.getTime() !== lastDate.getTime()) {
+          sessionData.push({ date: d, avgReps, maxWeight });
+          lastDate = d;
+        }
+      }
+    });
+  });
+
+  drawLineChart(repsCanvas, sessionData.map(d => d.avgReps), sessionData.map(d => formatShortDate(d.date)), 'reps');
+  drawLineChart(weightCanvas, sessionData.map(d => d.maxWeight), sessionData.map(d => formatShortDate(d.date)), 'kg');
+
+  const maxReps = Math.max(...data.map(d => d.reps));
+  const maxWeight = Math.max(...data.map(d => d.weight));
+  const maxVolume = Math.max(...data.map(d => d.weight * d.reps));
+
+  prList.innerHTML = `
+    <div class="pr-row"><span>Best Reps (single set)</span><span class="pr-value">${maxReps}</span></div>
+    <div class="pr-row"><span>Heaviest Weight</span><span class="pr-value">${maxWeight}kg</span></div>
+    <div class="pr-row"><span>Best Volume (single set)</span><span class="pr-value">${maxVolume}kg</span></div>
+    <div class="pr-row"><span>Total Sessions</span><span class="pr-value">${sessionData.length}</span></div>
+  `;
+}
+
+function formatShortDate(d) {
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+function drawLineChart(canvas, values, labels, unit) {
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = 200 * dpr;
+  canvas.style.height = '200px';
+  ctx.scale(dpr, dpr);
+
+  const w = rect.width;
+  const h = 200;
+  const pad = { top: 20, right: 20, bottom: 36, left: 40 };
+  const plotW = w - pad.left - pad.right;
+  const plotH = h - pad.top - pad.bottom;
+
+  ctx.clearRect(0, 0, w, h);
+
+  if (values.length < 2) {
+    drawEmptyChart(canvas, values.length === 1 ? `${values[0]} ${unit}` : 'No data');
+    return;
+  }
+
+  const minV = Math.min(...values) * 0.8;
+  const maxV = Math.max(...values) * 1.1 || 1;
+  const range = maxV - minV || 1;
+
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad.left, pad.top);
+  ctx.lineTo(pad.left, h - pad.bottom);
+  ctx.lineTo(w - pad.right, h - pad.bottom);
+  ctx.stroke();
+
+  ctx.fillStyle = '#666';
+  ctx.font = '10px -apple-system, sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const v = minV + (range * i / 4);
+    const y = h - pad.bottom - (plotH * i / 4);
+    ctx.fillText(Math.round(v * 10) / 10, pad.left - 6, y + 3);
+    ctx.strokeStyle = '#222';
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(w - pad.right, y);
+    ctx.stroke();
+  }
+
+  ctx.textAlign = 'center';
+  const step = Math.max(1, Math.floor(labels.length / 5));
+  labels.forEach((label, i) => {
+    if (i % step === 0 || i === labels.length - 1) {
+      const x = pad.left + (plotW * i / (values.length - 1));
+      ctx.fillText(label, x, h - pad.bottom + 16);
+    }
+  });
+
+  ctx.strokeStyle = '#4ade80';
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  values.forEach((v, i) => {
+    const x = pad.left + (plotW * i / (values.length - 1));
+    const y = h - pad.bottom - (plotH * (v - minV) / range);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  ctx.fillStyle = '#4ade80';
+  values.forEach((v, i) => {
+    const x = pad.left + (plotW * i / (values.length - 1));
+    const y = h - pad.bottom - (plotH * (v - minV) / range);
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function drawEmptyChart(canvas, text) {
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = 200 * dpr;
+  canvas.style.height = '200px';
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, rect.width, 200);
+  ctx.fillStyle = '#555';
+  ctx.font = '14px -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, rect.width / 2, 100);
+}
+
+// ═══════════════════════════
+// TAB NAVIGATION
+// ═══════════════════════════
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTab = btn.dataset.tab;
+
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+    document.getElementById(`tab-${currentTab}`).classList.remove('hidden');
+
+    if (currentTab === 'progress') {
+      setTimeout(() => renderProgressTab(), 50);
+    }
+  });
+});
+
+// Week adjustment
+document.getElementById('stat-week').parentElement.addEventListener('click', async () => {
+  const newWeek = prompt('Set current programme week (1-4):', userSettings.currentWeek);
+  const parsed = parseInt(newWeek);
+  if (parsed >= 1 && parsed <= 4) {
+    userSettings.currentWeek = parsed;
+    await saveSettings();
+    renderApp();
+  }
+});
+
+</script>
+</body>
+</html>
