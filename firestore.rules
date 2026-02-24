@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{userId}/profile/settings {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Strava tokens are server-side only (Cloud Functions use Admin SDK)
+    match /users/{userId}/profile/strava {
+      allow read, write: if false;
+    }
+
+    match /users/{userId}/workouts/{workoutId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // OAuth state docs are server-side only
+    match /stravaOAuthState/{stateId} {
+      allow read, write: if false;
+    }
+  }
+}

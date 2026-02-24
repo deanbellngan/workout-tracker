@@ -98,6 +98,85 @@ const firebaseConfig = {
 5. Your app will be live at `https://yourusername.github.io/workout-tracker/`
 6. Bookmark this URL on your phone's home screen for app-like access
 
+## Strava Integration (Garmin Watch Data)
+
+Automatically pull heart rate, calories, and duration from your Garmin watch via Strava.
+
+### Prerequisites
+
+- A Strava account with your Garmin watch syncing to it
+- Firebase CLI installed (`npm install -g firebase-tools`)
+- Firebase project upgraded to the **Blaze plan** (pay-as-you-go; usage stays in free tier)
+
+### Setup
+
+#### 1. Create a Strava API Application
+
+1. Go to [strava.com/settings/api](https://www.strava.com/settings/api)
+2. Fill in the application details (name, website, etc.)
+3. Note your **Client ID** and **Client Secret**
+4. Set "Authorization Callback Domain" to your Cloud Functions domain (after first deploy)
+
+#### 2. Configure Cloud Functions
+
+1. Log into Firebase CLI:
+   ```bash
+   firebase login
+   ```
+2. Create the environment file:
+   ```bash
+   cp functions/.env.example functions/.env
+   ```
+3. Edit `functions/.env` with your Strava credentials:
+   ```
+   STRAVA_CLIENT_ID=your_client_id
+   STRAVA_CLIENT_SECRET=your_client_secret
+   STRAVA_VERIFY_TOKEN=any_random_string
+   APP_URL=https://yourusername.github.io/workout-tracker
+   ```
+
+#### 3. Deploy
+
+```bash
+firebase deploy --only functions,firestore:rules
+```
+
+After deploying, note the Cloud Functions URL (e.g. `https://us-central1-your-project.cloudfunctions.net`). Update:
+- The `CF_BASE` variable in `index.html`
+- The "Authorization Callback Domain" in your Strava API settings
+
+#### 4. Register Strava Webhook
+
+```bash
+curl -X POST https://www.strava.com/api/v3/push_subscriptions \
+  -d client_id=YOUR_CLIENT_ID \
+  -d client_secret=YOUR_CLIENT_SECRET \
+  -d callback_url=https://us-central1-your-project.cloudfunctions.net/stravaWebhook \
+  -d verify_token=YOUR_VERIFY_TOKEN
+```
+
+#### 5. Connect in the App
+
+Click the "Strava" button in the app header to authorize. Once connected, Garmin watch data will automatically sync to your workout records.
+
+### What Data Syncs
+
+- Average and max heart rate
+- Calories burned
+- Workout duration
+- Device name
+
+### Cloud Functions
+
+| Function | Purpose |
+|----------|---------|
+| `stravaAuth` | Initiates Strava OAuth flow |
+| `stravaCallback` | Handles OAuth redirect, stores tokens |
+| `stravaWebhook` | Receives Strava activity notifications |
+| `stravaSync` | Manual sync of recent activities |
+| `stravaStatus` | Check connection status |
+| `stravaDisconnect` | Remove Strava connection |
+
 ## Programme Overview
 
 See [programme.md](programme.md) for the full workout programme details including exercises, progression plan, and back safety notes.

@@ -1,2 +1,4 @@
 .DS_Store
 .cursor/
+functions/node_modules/
+functions/.env
